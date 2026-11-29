@@ -4,11 +4,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        <%= typeof title !== 'undefined' && title ? title + ' | MoRPH' : 'MoRPH - Advancing Research & Innovation' %>
-    </title>
-    <meta name="description"
-        content="<%= typeof description !== 'undefined' && description ? description : 'MoRPH - Advancing Research & Innovation. A grassroots think tank based in Bangladesh working across public health, migration, refugee studies, environment, and ICT.' %>">
+    <%
+        const _siteTitle = typeof title !== 'undefined' && title ? `${title} | MoRPH` : 'MoRPH - Advancing Research & Innovation';
+        const _metaDesc = typeof description !== 'undefined' && description
+            ? String(description).replace(/\s+/g, ' ').trim()
+            : 'MoRPH - Advancing Research & Innovation. A grassroots think tank based in Bangladesh working across public health, migration, refugee studies, environment, and ICT.';
+        const _baseUrl = (typeof baseUrl !== 'undefined' && baseUrl ? String(baseUrl) : 'https://morphbangladesh.org').replace(/\/$/, '');
+        const _reqPath = typeof path !== 'undefined' && path ? String(path) : '/';
+        const _canonical = typeof canonicalUrl !== 'undefined' && canonicalUrl ? String(canonicalUrl) : `${_baseUrl}${_reqPath}`;
+        let _ogImage = typeof ogImage !== 'undefined' && ogImage ? String(ogImage).trim() : '';
+        if (!_ogImage || _ogImage.startsWith('data:')) {
+            _ogImage = `${_baseUrl}/images/logo.jpg`;
+        } else if (_ogImage.startsWith('/')) {
+            _ogImage = `${_baseUrl}${_ogImage}`;
+        }
+        const _ogType = typeof ogType !== 'undefined' && ogType ? String(ogType) : 'website';
+    %>
+    <title><%= _siteTitle %></title>
+    <meta name="description" content="<%= _metaDesc %>">
+    <link rel="canonical" href="<%= _canonical %>">
+
+    <!-- Open Graph (Facebook / LinkedIn / WhatsApp) -->
+    <meta property="og:site_name" content="Moulovibari Research and Partnership Hub (MoRPH)">
+    <meta property="og:type" content="<%= _ogType %>">
+    <meta property="og:title" content="<%= _siteTitle %>">
+    <meta property="og:description" content="<%= _metaDesc %>">
+    <meta property="og:url" content="<%= _canonical %>">
+    <meta property="og:image" content="<%= _ogImage %>">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= _siteTitle %>">
+    <meta name="twitter:description" content="<%= _metaDesc %>">
+    <meta name="twitter:image" content="<%= _ogImage %>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/jpeg" href="/images/logo.jpg">

@@ -3,6 +3,22 @@ const emailService = require('../utils/emailService');
 const Sequelize = require('sequelize');
 const svgCaptcha = require('svg-captcha');
 
+function buildExcerpt(htmlOrText, maxLen = 160) {
+    if (!htmlOrText) return '';
+    const plain = String(htmlOrText)
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (plain.length <= maxLen) return plain;
+    return plain.slice(0, maxLen - 1).trimEnd() + '…';
+}
+
 exports.getHome = async (req, res) => {
     try {
         const projects = await Project.findAll({
@@ -68,7 +84,15 @@ exports.getProjectDetail = async (req, res) => {
         });
         console.log('Is Liked Query Result:', isLiked);
 
-        res.render('project-detail', { title: project.title, project, comments, isLiked: !!isLiked });
+        res.render('project-detail', {
+            title: project.title,
+            description: buildExcerpt(project.description || project.summary),
+            ogImage: project.heading_image || project.image_url,
+            ogType: 'article',
+            project,
+            comments,
+            isLiked: !!isLiked
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -93,7 +117,15 @@ exports.getPostDetail = async (req, res) => {
             }
         });
 
-        res.render('post-detail', { title: post.title, post, comments, isLiked: !!isLiked });
+        res.render('post-detail', {
+            title: post.title,
+            description: buildExcerpt(post.content || post.excerpt),
+            ogImage: post.heading_image || post.image_url,
+            ogType: 'article',
+            post,
+            comments,
+            isLiked: !!isLiked
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -109,7 +141,11 @@ exports.getNews = async (req, res) => {
             },
             order: [['date', 'DESC']]
         });
-        res.render('news', { title: 'News & Events', posts });
+        res.render('news', {
+            title: 'News & Events',
+            description: 'Latest news, events, and updates from Moulovibari Research and Partnership Hub (MoRPH).',
+            posts
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -122,7 +158,11 @@ exports.getPublications = async (req, res) => {
             where: { is_archived: false },
             order: [['published_date', 'DESC']]
         });
-        res.render('publications', { title: 'Publications', publications });
+        res.render('publications', {
+            title: 'Publications',
+            description: 'Research papers, policy briefs, and publications from Moulovibari Research and Partnership Hub (MoRPH).',
+            publications
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -134,7 +174,13 @@ exports.getPublicationDetail = async (req, res) => {
         const publication = await Publication.findByPk(req.params.id);
         if (!publication) return res.status(404).render('404', { title: 'Not Found' });
 
-        res.render('publication-detail', { title: publication.title, publication });
+        res.render('publication-detail', {
+            title: publication.title,
+            description: buildExcerpt(publication.description),
+            ogImage: publication.heading_image || publication.image_url,
+            ogType: 'article',
+            publication
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -144,7 +190,11 @@ exports.getPublicationDetail = async (req, res) => {
 exports.getTeam = async (req, res) => {
     try {
         const team = await TeamMember.findAll({ order: [['display_order', 'ASC']] });
-        res.render('team', { title: 'Our Team', team });
+        res.render('team', {
+            title: 'Our Team',
+            description: 'Meet the researchers, advisors, and team members at MoRPH.',
+            team
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -155,7 +205,13 @@ exports.getTeamDetail = async (req, res) => {
     try {
         const member = await TeamMember.findByPk(req.params.id);
         if (!member) return res.status(404).render('404', { title: 'Not Found' });
-        res.render('team-detail', { title: member.name, member });
+        res.render('team-detail', {
+            title: member.name,
+            description: buildExcerpt(member.bio || member.role),
+            ogImage: member.image_url,
+            ogType: 'profile',
+            member
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
@@ -432,7 +488,11 @@ exports.getForm = async (req, res) => {
             form.form_fields.sort((a, b) => a.order - b.order);
         }
 
-        res.render('form-render', { title: form.title, form });
+        res.render('form-render', {
+            title: form.title,
+            description: buildExcerpt(form.description),
+            form
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Server Error');
