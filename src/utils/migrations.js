@@ -210,28 +210,31 @@ async function runMigrations(sequelize) {
             }
         }
 
-        // 7. Ensure MoRPH Hardship Grant 2027 form exists
+        // 7. Ensure MoRPH Hardship Grant 2027 form exists with proper line breaks
         if ((await tableExists('custom_forms')) && (await tableExists('form_fields'))) {
             const { CustomForm, FormField } = require('../models');
+            const description = [
+                'MOULOVIBARI RESEARCH AND PARTNERSHIP HUB (MoRPH)\nGrant Circular No.: MoRPH/HG/2027/01',
+                'Moulovibari Research and Partnership Hub (MoRPH) invites applications from departments of UGC-recognised public universities in Bangladesh for the MoRPH Hardship Grant 2027, aimed at supporting economically disadvantaged university students.',
+                'Each selected department will receive BDT 50,000 to support five nominated students, with each student receiving BDT 10,000.',
+                'Departments are required to complete this form and upload a single PDF containing the Departmental Application Letter, List of Nominated Students, and University Forwarding Letter.',
+                'Please ensure that all information is accurate and that the uploaded documents are complete and duly signed and sealed where applicable.',
+                'Application Deadline: 31 December 2026.'
+            ].join('\n\n');
+
+            const pdfInstructions = [
+                'Accepted: Single PDF (.pdf, max 15MB).',
+                'The uploaded PDF must contain all three required documents:',
+                '• Departmental Application Letter signed by the Department Chairman.',
+                '• List of Five Nominated Students, including their academic information and financial circumstances.',
+                '• University Forwarding Letter, signed and sealed by the Registrar, explicitly forwarding and endorsing the departmental application.'
+            ].join('\n');
+
             const existingGrantForm = await CustomForm.findOne({
                 where: { slug: 'morph-hardship-grant-2027' }
             });
             if (!existingGrantForm) {
                 logger.info('🔄 Seeding MoRPH Hardship Grant 2027 form...');
-                const description = [
-                    'Grant Circular No.: MoRPH/HG/2027/01',
-                    '',
-                    'Moulovibari Research and Partnership Hub (MoRPH) invites applications from departments of UGC-recognised public universities in Bangladesh for the MoRPH Hardship Grant 2027, aimed at supporting economically disadvantaged university students.',
-                    '',
-                    'Each selected department will receive BDT 50,000 to support five nominated students, with each student receiving BDT 10,000.',
-                    '',
-                    'Departments are required to complete this form and upload a single PDF containing the Departmental Application Letter, List of Nominated Students, and University Forwarding Letter.',
-                    '',
-                    'Please ensure that all information is accurate and that the uploaded documents are complete and duly signed and sealed where applicable.',
-                    '',
-                    'Application Deadline: 31 December 2026.'
-                ].join('\n');
-
                 const grantForm = await CustomForm.create({
                     title: 'MoRPH Hardship Grant 2027',
                     slug: 'morph-hardship-grant-2027',
@@ -291,7 +294,7 @@ async function runMigrations(sequelize) {
                         type: 'pdf',
                         label: 'Upload Combined Application PDF',
                         required: true,
-                        options: 'Accepted: Single PDF (.pdf, max 15MB). Must include: (1) Departmental Application Letter signed by the Department Chairman, (2) List of Five Nominated Students (academic & financial details), and (3) University Forwarding Letter signed and sealed by the Registrar.',
+                        options: pdfInstructions,
                         order: 5
                     },
                     {
@@ -305,6 +308,14 @@ async function runMigrations(sequelize) {
                     }
                 ]);
                 logger.info('✅ MoRPH Hardship Grant 2027 form seeded.');
+            } else if (!String(existingGrantForm.description || '').includes('MOULOVIBARI RESEARCH AND PARTNERSHIP HUB')) {
+                logger.info('🔄 Updating MoRPH Hardship Grant 2027 form formatting...');
+                await existingGrantForm.update({ description });
+                await FormField.update(
+                    { options: pdfInstructions },
+                    { where: { customFormId: existingGrantForm.id, name: 'combined_application_pdf' } }
+                );
+                logger.info('✅ MoRPH Hardship Grant 2027 form formatting updated.');
             }
         }
 
