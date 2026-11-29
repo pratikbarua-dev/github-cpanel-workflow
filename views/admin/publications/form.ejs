@@ -76,13 +76,35 @@
                             <input type="date" id="published_date" value="<%= publication.published_date || '' %>"
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none">
                         </div>
+                    </div>
 
-                        <!-- File URL -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">File URL (PDF)</label>
-                            <input type="text" id="file_url" value="<%= publication.file_url || '' %>"
-                                placeholder="https://..."
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none">
+                    <!-- PDF Document Section -->
+                    <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">
+                            <i class="fas fa-file-pdf mr-1 text-red-600"></i> PDF Document
+                        </label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">File URL (PDF)</label>
+                                <input type="text" id="file_url" value="<%= publication.file_url || '' %>"
+                                    placeholder="https://... or /uploads/..."
+                                    onchange="updatePdfPreview()"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Or Upload PDF (Max 15MB)</label>
+                                <input type="file" id="pdf_file" accept=".pdf,application/pdf"
+                                    onchange="handlePdfUpload(this)"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-red-50 file:text-red-700 file:font-medium hover:file:bg-red-100">
+                            </div>
+                        </div>
+                        <div id="pdf_upload_status" class="mt-2 text-xs hidden"></div>
+                        <div id="pdf_preview" class="mt-3 <%= publication.file_url ? '' : 'hidden' %>">
+                            <a id="pdf_preview_link" href="<%= publication.file_url || '#' %>" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-2 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg hover:bg-teal-100 transition">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span id="pdf_preview_label"><%= publication.file_url ? 'View Current PDF' : 'View Uploaded PDF' %></span>
+                            </a>
                         </div>
                     </div>
 
@@ -260,6 +282,70 @@
                 }
             });
         })();
+
+        // Update PDF preview link
+        function updatePdfPreview() {
+            const url = document.getElementById('file_url').value.trim();
+            const preview = document.getElementById('pdf_preview');
+            const link = document.getElementById('pdf_preview_link');
+            const label = document.getElementById('pdf_preview_label');
+            if (url) {
+                link.href = url;
+                label.textContent = 'View PDF (' + url.split('/').pop() + ')';
+                preview.classList.remove('hidden');
+            } else {
+                preview.classList.add('hidden');
+            }
+        }
+
+        // Upload & sanitize PDF to server
+        async function handlePdfUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('pdf_upload_status');
+            statusEl.className = 'mt-2 text-xs text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg';
+            statusEl.textContent = 'Uploading and scanning PDF...';
+            statusEl.classList.remove('hidden');
+
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                statusEl.className = 'mt-2 text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg';
+                statusEl.textContent = 'Only PDF files (.pdf) are allowed.';
+                input.value = '';
+                return;
+            }
+
+            if (file.size > 15 * 1024 * 1024) {
+                statusEl.className = 'mt-2 text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg';
+                statusEl.textContent = 'PDF file size exceeds the 15MB limit.';
+                input.value = '';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('pdf', file);
+
+            try {
+                const response = await fetch('/admin/publications/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || 'PDF upload failed.');
+                }
+
+                document.getElementById('file_url').value = result.url;
+                updatePdfPreview();
+                statusEl.className = 'mt-2 text-xs text-green-700 bg-green-50 border border-green-200 px-3 py-2 rounded-lg';
+                statusEl.textContent = `Uploaded & verified: ${result.originalname}`;
+            } catch (err) {
+                statusEl.className = 'mt-2 text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg';
+                statusEl.textContent = err.message;
+                input.value = '';
+            }
+        }
 
         // Image preview from URL
         function previewHeadingImage() {

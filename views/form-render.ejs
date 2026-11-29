@@ -8,14 +8,21 @@
                         <%= form.title %>
                     </h1>
                     <% if (form.description) { %>
-                        <p class="text-teal-100">
+                        <p class="text-teal-100 whitespace-pre-line text-sm md:text-base mt-3 max-w-2xl mx-auto">
                             <%= form.description %>
                         </p>
                         <% } %>
                 </div>
 
                 <div class="p-8 md:p-12">
-                    <form action="/forms/<%= form.id %>/submit" method="POST" class="space-y-6">
+                    <% if (locals.error) { %>
+                        <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm flex items-center gap-2">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span><%= error %></span>
+                        </div>
+                    <% } %>
+
+                    <form action="/forms/<%= form.id %>/submit" method="POST" enctype="multipart/form-data" class="space-y-6">
                         <% if (form.form_fields && form.form_fields.length> 0) { %>
                             <% form.form_fields.forEach(field=> { %>
                                 <div>
@@ -51,13 +58,28 @@
 
                                             <% } else if (field.type==='checkbox' ) { %>
                                                 <label
-                                                    class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200 cursor-pointer hover:bg-teal-50 hover:border-teal-200 transition">
+                                                    class="flex items-start gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200 cursor-pointer hover:bg-teal-50 hover:border-teal-200 transition">
                                                     <input type="checkbox" name="<%= field.name %>" value="Yes"
                                                         <%=field.required ? 'required' : '' %>
-                                                    class="w-5 h-5 text-teal-600 focus:ring-teal-500 rounded
-                                                    border-gray-300">
-                                                    <span class="text-gray-700">Yes, check this box</span>
+                                                    class="w-5 h-5 mt-0.5 text-teal-600 focus:ring-teal-500 rounded
+                                                    border-gray-300 shrink-0">
+                                                    <span class="text-gray-700 text-sm leading-relaxed"><%= field.options || 'Yes, check this box' %></span>
                                                 </label>
+
+                                                <% } else if (field.type==='pdf' ) { %>
+                                                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors cursor-pointer relative">
+                                                        <input type="file" name="<%= field.name %>" accept=".pdf,application/pdf"
+                                                            <%= field.required ? 'required' : '' %>
+                                                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                                            onchange="handleFormPdfSelect(this)">
+                                                        <div class="text-gray-500 pointer-events-none">
+                                                            <i class="fas fa-file-pdf text-3xl mb-2 text-red-500"></i>
+                                                            <p class="text-sm font-medium text-gray-700">Click to upload or drag and drop PDF</p>
+                                                            <p class="text-xs mt-1 text-gray-500 whitespace-pre-line"><%= field.options || field.placeholder || 'PDF only (.pdf), max 15MB' %></p>
+                                                            <p class="pdf-file-name text-sm text-teal-600 font-semibold mt-2"></p>
+                                                            <p class="pdf-file-error text-xs text-red-600 font-medium mt-1 hidden"></p>
+                                                        </div>
+                                                    </div>
 
                                                 <% } else { %>
                                                     <!-- Default to text/email/number input -->
@@ -86,5 +108,39 @@
             </div>
         </div>
     </main>
+
+    <script>
+        function handleFormPdfSelect(input) {
+            const container = input.parentElement;
+            const nameEl = container.querySelector('.pdf-file-name');
+            const errEl = container.querySelector('.pdf-file-error');
+            errEl.classList.add('hidden');
+            errEl.textContent = '';
+
+            const file = input.files && input.files[0];
+            if (!file) {
+                nameEl.textContent = '';
+                return;
+            }
+
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                errEl.textContent = 'Only PDF files (.pdf) are allowed.';
+                errEl.classList.remove('hidden');
+                nameEl.textContent = '';
+                input.value = '';
+                return;
+            }
+
+            if (file.size > 15 * 1024 * 1024) {
+                errEl.textContent = 'PDF file size exceeds the 15MB limit.';
+                errEl.classList.remove('hidden');
+                nameEl.textContent = '';
+                input.value = '';
+                return;
+            }
+
+            nameEl.textContent = file.name;
+        }
+    </script>
 
     <%- include('partials/footer') %>

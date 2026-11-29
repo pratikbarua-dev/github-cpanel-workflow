@@ -51,7 +51,15 @@
                                 <% if (form.form_fields && form.form_fields.length > 0) { %>
                                     <% form.form_fields.forEach(field => { %>
                                         <td class="px-6 py-4 text-gray-800 text-sm">
-                                            <%= data[field.name] || '-' %>
+                                            <% const val = data[field.name]; %>
+                                            <% if (field.type === 'pdf' && val && typeof val === 'string' && val.startsWith('/uploads/')) { %>
+                                                <a href="<%= val %>" target="_blank" rel="noopener noreferrer"
+                                                    class="inline-flex items-center gap-1.5 text-teal-600 hover:text-teal-800 font-medium hover:underline">
+                                                    <i class="fas fa-file-pdf text-red-500"></i> View PDF
+                                                </a>
+                                            <% } else { %>
+                                                <%= val || '-' %>
+                                            <% } %>
                                         </td>
                                     <% }); %>
                                 <% } else { %>

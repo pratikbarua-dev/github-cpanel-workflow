@@ -95,6 +95,11 @@
                             <i data-lucide="check-square" class="w-5 h-5 opacity-70 group-hover:opacity-100"></i>
                             <span class="hidden lg:inline text-xs font-medium">Checkbox</span>
                         </button>
+                        <button onclick="addField('pdf')" type="button"
+                            class="flex flex-col items-center justify-center p-3 border border-slate-200 rounded-lg hover:border-red-500 hover:bg-red-50 text-slate-600 hover:text-red-600 transition-all gap-2 group col-span-1 lg:col-span-2">
+                            <i data-lucide="file-up" class="w-5 h-5 opacity-70 group-hover:opacity-100"></i>
+                            <span class="hidden lg:inline text-xs font-medium">PDF Upload</span>
+                        </button>
                     </div>
                 </div>
 
@@ -200,8 +205,10 @@
                 id: id,
                 name: id, // DB expects name
                 type: type,
-                label: `New ${type.charAt(0).toUpperCase() + type.slice(1)}`,
-                placeholder: type === 'text' || type === 'email' || type === 'textarea' ? 'Enter text...' : '',
+                label: type === 'pdf' ? 'PDF Upload' : `New ${type.charAt(0).toUpperCase() + type.slice(1)}`,
+                placeholder: type === 'pdf'
+                    ? 'PDF only (.pdf), max 15MB'
+                    : (type === 'text' || type === 'email' || type === 'textarea' ? 'Enter text...' : ''),
                 required: false,
                 options: type === 'select' ? 'Option 1, Option 2, Option 3' : '',
                 order: fields.length
@@ -286,6 +293,13 @@
                     </div>`;
                     // Remove standard label for checkbox
                     if (el.querySelector('label')) el.querySelector('label').remove();
+                } else if (field.type === 'pdf') {
+                    inputHtml = `
+                    <div class="border-2 border-dashed border-slate-300 rounded-lg p-5 text-center bg-slate-50/50 pointer-events-none">
+                        <i data-lucide="file-up" class="w-7 h-7 mx-auto mb-2 text-red-500 opacity-80"></i>
+                        <p class="text-sm font-medium text-slate-600">Click to upload or drag &amp; drop PDF</p>
+                        <p class="text-xs text-slate-400 mt-1">${field.placeholder || 'PDF only (.pdf), max 15MB'}</p>
+                    </div>`;
                 } else {
                     inputHtml = `<div class="${commonClasses} bg-slate-50/50">${field.placeholder || `Enter ${field.type}...`}</div>`;
                 }
@@ -333,18 +347,22 @@
         `;
 
             if (field.type !== 'checkbox' && field.type !== 'select') {
+                const placeholderLabel = field.type === 'pdf' ? 'Helper Text / Instructions' : 'Placeholder';
                 html += `
                 <div>
-                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Placeholder</label>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">${placeholderLabel}</label>
                     <input type="text" value="${field.placeholder || ''}" oninput="updateField('${id}', 'placeholder', this.value)" class="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all text-slate-600">
                 </div>
             `;
             }
 
-            if (field.type === 'select') {
+            if (field.type === 'select' || field.type === 'pdf' || field.type === 'checkbox') {
+                const optLabel = field.type === 'select'
+                    ? 'Options <span class="text-[10px] lowercase font-normal opacity-70">(comma separated)</span>'
+                    : (field.type === 'pdf' ? 'Upload Instructions' : 'Checkbox / Declaration Text');
                 html += `
                 <div>
-                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Options <span class="text-[10px] lowercase font-normal opacity-70">(comma separated)</span></label>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">${optLabel}</label>
                     <textarea oninput="updateField('${id}', 'options', this.value)" class="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all h-24 resize-none leading-relaxed">${field.options || ''}</textarea>
                 </div>
             `;

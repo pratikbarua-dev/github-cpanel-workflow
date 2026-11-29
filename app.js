@@ -93,6 +93,17 @@ app.use(helmet({
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Security headers for user-uploaded files (especially PDFs)
+app.use('/uploads', (req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (req.path.toLowerCase().endsWith('.pdf')) {
+        res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'none'; object-src 'self'");
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+    next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // View Engine

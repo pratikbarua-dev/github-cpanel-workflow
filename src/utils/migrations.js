@@ -196,6 +196,118 @@ async function runMigrations(sequelize) {
             logger.info('✅ Table "partners" created successfully.');
         }
 
+        // 6. Ensure 'form_fields.type' ENUM includes 'pdf' (MySQL)
+        if (await tableExists('form_fields')) {
+            if (sequelize.getDialect() === 'mysql') {
+                const ffInfo = await queryInterface.describeTable('form_fields');
+                if (ffInfo.type && !String(ffInfo.type.type).toLowerCase().includes("'pdf'")) {
+                    logger.info('🔄 Adding "pdf" to form_fields.type ENUM...');
+                    await sequelize.query(
+                        "ALTER TABLE form_fields MODIFY COLUMN type ENUM('text','email','textarea','select','checkbox','number','pdf') NOT NULL"
+                    );
+                    logger.info('✅ form_fields.type ENUM updated.');
+                }
+            }
+        }
+
+        // 7. Ensure MoRPH Hardship Grant 2027 form exists
+        if ((await tableExists('custom_forms')) && (await tableExists('form_fields'))) {
+            const { CustomForm, FormField } = require('../models');
+            const existingGrantForm = await CustomForm.findOne({
+                where: { slug: 'morph-hardship-grant-2027' }
+            });
+            if (!existingGrantForm) {
+                logger.info('🔄 Seeding MoRPH Hardship Grant 2027 form...');
+                const description = [
+                    'Grant Circular No.: MoRPH/HG/2027/01',
+                    '',
+                    'Moulovibari Research and Partnership Hub (MoRPH) invites applications from departments of UGC-recognised public universities in Bangladesh for the MoRPH Hardship Grant 2027, aimed at supporting economically disadvantaged university students.',
+                    '',
+                    'Each selected department will receive BDT 50,000 to support five nominated students, with each student receiving BDT 10,000.',
+                    '',
+                    'Departments are required to complete this form and upload a single PDF containing the Departmental Application Letter, List of Nominated Students, and University Forwarding Letter.',
+                    '',
+                    'Please ensure that all information is accurate and that the uploaded documents are complete and duly signed and sealed where applicable.',
+                    '',
+                    'Application Deadline: 31 December 2026.'
+                ].join('\n');
+
+                const grantForm = await CustomForm.create({
+                    title: 'MoRPH Hardship Grant 2027',
+                    slug: 'morph-hardship-grant-2027',
+                    description,
+                    status: 'Active'
+                });
+
+                await FormField.bulkCreate([
+                    {
+                        customFormId: grantForm.id,
+                        name: 'university_name',
+                        type: 'text',
+                        label: 'Name of University',
+                        required: true,
+                        options: '',
+                        order: 0
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'department_name',
+                        type: 'text',
+                        label: 'Name of Department',
+                        required: true,
+                        options: '',
+                        order: 1
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'chairman_name',
+                        type: 'text',
+                        label: 'Name of Department Chairman',
+                        required: true,
+                        options: '',
+                        order: 2
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'official_email',
+                        type: 'email',
+                        label: 'Official Email Address',
+                        required: true,
+                        options: '',
+                        order: 3
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'contact_number',
+                        type: 'text',
+                        label: 'Contact Number',
+                        required: true,
+                        options: '',
+                        order: 4
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'combined_application_pdf',
+                        type: 'pdf',
+                        label: 'Upload Combined Application PDF',
+                        required: true,
+                        options: 'Accepted: Single PDF (.pdf, max 15MB). Must include: (1) Departmental Application Letter signed by the Department Chairman, (2) List of Five Nominated Students (academic & financial details), and (3) University Forwarding Letter signed and sealed by the Registrar.',
+                        order: 5
+                    },
+                    {
+                        customFormId: grantForm.id,
+                        name: 'declaration_confirmed',
+                        type: 'checkbox',
+                        label: 'Declaration and Confirmation',
+                        required: true,
+                        options: 'I hereby declare that the information provided in this application and the attached documents is true and accurate to the best of my knowledge. I confirm that the nominated students meet the eligibility criteria of the MoRPH Hardship Grant 2027. I understand that MoRPH reserves the right to verify the submitted information and that submission of this application does not guarantee selection.',
+                        order: 6
+                    }
+                ]);
+                logger.info('✅ MoRPH Hardship Grant 2027 form seeded.');
+            }
+        }
+
         logger.info('✅ Database schema check complete.');
     } catch (error) {
         logger.error(`❌ Migration process encountered an error: ${error.message}`);

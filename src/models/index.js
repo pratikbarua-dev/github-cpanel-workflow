@@ -188,7 +188,7 @@ const FormField = sequelize.define('form_field', {
     label: { type: Sequelize.STRING, allowNull: false },
     name: { type: Sequelize.STRING, allowNull: false }, // internal id like 'first_name'
     type: {
-        type: Sequelize.ENUM('text', 'email', 'textarea', 'select', 'checkbox', 'number'),
+        type: Sequelize.ENUM('text', 'email', 'textarea', 'select', 'checkbox', 'number', 'pdf'),
         allowNull: false
     },
     options: { type: Sequelize.TEXT }, // JSON string for select options

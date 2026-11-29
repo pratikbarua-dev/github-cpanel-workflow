@@ -29,14 +29,14 @@ router.get('/csr/:sub_section', publicController.getCSRSection);
 // Apply / Get Involved
 router.get('/get-involved', publicController.getGetInvolved); // "Apply" page
 router.get('/apply', publicController.getApply); // Dedicated apply form
-router.post('/apply', upload.single('file'), publicController.postApply); // Form submission
+router.post('/apply', upload.single('file'), upload.sanitizeDiskUpload, publicController.postApply); // Form submission
 
 // Search
 router.get('/search', publicController.getSearch);
 
 // Custom Forms
 router.get('/forms/:slug', publicController.getForm);
-router.post('/forms/:id/submit', publicController.submitForm);
+router.post('/forms/:id/submit', upload.handleFormPdfUploads, publicController.submitForm);
 
 // CAPTCHA
 router.get('/captcha', publicController.getCaptcha);

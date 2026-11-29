@@ -5,10 +5,10 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-800">Media Library</h1>
-                    <p class="text-sm text-gray-500 mt-1">Manage all your uploaded images</p>
+                    <p class="text-sm text-gray-500 mt-1">Manage all your uploaded images and PDF documents</p>
                 </div>
 
-                <div class="flex gap-3">
+                <div class="flex flex-wrap gap-3">
                     <a href="/admin/dashboard"
                         class="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-gray-50 transition shadow-sm font-medium">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
@@ -17,10 +17,16 @@
                         class="bg-teal-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-teal-700 transition shadow-sm font-medium">
                         <i class="fas fa-cloud-upload-alt"></i> Upload Image
                     </button>
-                    <!-- Hidden Form -->
+                    <button onclick="document.getElementById('uploadPdfClick').click()"
+                        class="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-red-700 transition shadow-sm font-medium">
+                        <i class="fas fa-file-pdf"></i> Upload PDF
+                    </button>
+                    <!-- Hidden Forms -->
                     <form action="/admin/media" method="POST" enctype="multipart/form-data" class="hidden">
                         <input type="file" name="image" id="uploadClick" onchange="this.form.submit()" accept="image/*">
                     </form>
+                    <input type="file" id="uploadPdfClick" class="hidden" accept=".pdf,application/pdf"
+                        onchange="uploadPdfFile(this)">
                 </div>
             </div>
 
@@ -86,10 +92,75 @@
                                                 </div>
                                                 <% } %>
                             </div>
+
+                            <!-- PDF Documents Section -->
+                            <div class="mt-10">
+                                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                    <i class="fas fa-file-pdf text-red-600"></i> PDF Documents
+                                </h2>
+                                <% if (locals.pdfs && pdfs.length > 0) { %>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                        <% pdfs.forEach(pdf => { %>
+                                            <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                                                        <i class="fas fa-file-pdf text-xl"></i>
+                                                    </div>
+                                                    <div class="min-w-0">
+                                                        <p class="text-sm font-semibold text-gray-800 truncate" title="<%= pdf %>"><%= pdf %></p>
+                                                        <a href="/uploads/<%= pdf %>" target="_blank" rel="noopener noreferrer"
+                                                            class="text-xs text-teal-600 hover:underline">Open PDF</a>
+                                                    </div>
+                                                </div>
+                                                <div class="flex gap-2">
+                                                    <button type="button" onclick="copyUrl('/uploads/<%= pdf %>')"
+                                                        class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1">
+                                                        <i class="fas fa-link"></i> Copy URL
+                                                    </button>
+                                                    <form action="/admin/media/<%= pdf %>/delete" method="POST"
+                                                        onsubmit="return confirm('Delete this PDF permanently?');">
+                                                        <button type="submit"
+                                                            class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        <% }) %>
+                                    </div>
+                                <% } else { %>
+                                    <div class="py-10 text-center bg-gray-50 border border-gray-100 rounded-xl border-dashed">
+                                        <p class="text-gray-500 text-sm">No PDF documents uploaded yet.</p>
+                                    </div>
+                                <% } %>
+                            </div>
         </div>
     </main>
 
     <script>
+        async function uploadPdfFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('pdf', file);
+
+            try {
+                const res = await fetch('/admin/media/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await res.json();
+                if (!res.ok || !result.success) {
+                    window.location.href = '/admin/media?error=' + encodeURIComponent(result.error || 'PDF upload failed');
+                    return;
+                }
+                window.location.href = '/admin/media?success=' + encodeURIComponent('PDF uploaded safely');
+            } catch (err) {
+                window.location.href = '/admin/media?error=' + encodeURIComponent('Failed to upload PDF');
+            }
+        }
+
         function copyUrl(url) {
             // Full URL
             const fullUrl = window.location.origin + url;

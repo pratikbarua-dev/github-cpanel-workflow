@@ -441,8 +441,41 @@ exports.getForm = async (req, res) => {
 
 exports.submitForm = async (req, res) => {
     try {
-        const form = await CustomForm.findByPk(req.params.id);
+        const form = await CustomForm.findByPk(req.params.id, {
+            include: [{ model: FormField }]
+        });
         if (!form) return res.status(404).send('Form not found');
+
+        if (form.form_fields) {
+            form.form_fields.sort((a, b) => a.order - b.order);
+        }
+
+        if (req.uploadError) {
+            return res.status(400).render('form-render', {
+                title: form.title,
+                form,
+                error: req.uploadError
+            });
+        }
+
+        // Validate required PDF fields and prevent spoofed non-upload values on pdf fields
+        if (form.form_fields) {
+            for (const field of form.form_fields) {
+                if (field.type === 'pdf') {
+                    const val = req.body[field.name];
+                    if (val && (typeof val !== 'string' || !val.startsWith('/uploads/') || !val.toLowerCase().endsWith('.pdf'))) {
+                        delete req.body[field.name];
+                    }
+                    if (field.required && !req.body[field.name]) {
+                        return res.status(400).render('form-render', {
+                            title: form.title,
+                            form,
+                            error: `"${field.label}" requires a valid PDF file upload.`
+                        });
+                    }
+                }
+            }
+        }
 
         // Capture all body data
         const formData = JSON.stringify(req.body);
@@ -453,12 +486,16 @@ exports.submitForm = async (req, res) => {
             ip_address: req.ip
         });
 
-        // Fetch form with fields to map names
-        const formWithFields = await CustomForm.findByPk(req.params.id, {
-            include: [{ model: FormField }]
-        });
+        const formWithFields = form;
 
-        // Construct HTML data table
+        // Construct HTML data table (with HTML escaping)
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
         let dataTable = '<table style="width:100%; border-collapse: collapse;">';
 
         // Helper to find label by field ID
@@ -468,12 +505,15 @@ exports.submitForm = async (req, res) => {
             return field ? field.label : key;
         };
 
+        const baseUrl = process.env.BASE_URL || 'https://morphbangladesh.org';
         for (const [key, value] of Object.entries(req.body)) {
-            // Skip automated fields if necessary, or just show everything
+            const safeVal = typeof value === 'string' && value.startsWith('/uploads/') && value.toLowerCase().endsWith('.pdf')
+                ? `<a href="${escapeHtml(baseUrl + value)}" target="_blank">View Uploaded PDF</a>`
+                : escapeHtml(value);
             dataTable += `
                 <tr>
-                    <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold; width: 40%;">${getLabel(key)}</td>
-                    <td style="padding: 10px; border-bottom: 1px solid #eee;">${value}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold; width: 40%;">${escapeHtml(getLabel(key))}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee;">${safeVal}</td>
                 </tr>
             `;
         }

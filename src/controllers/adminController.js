@@ -7,6 +7,7 @@ const path = require('path');
 const https = require('https');
 const { generateToken } = require('../utils/jwtHelper');
 const bcrypt = require('bcryptjs');
+const { sanitizeFileUrl, sanitizeStoredFilename } = require('../utils/fileSanitizer');
 
 // Helper to process Base64 or URL images
 async function processImage(inputData) {
@@ -1080,9 +1081,36 @@ exports.updateProjectApi = async (req, res) => {
 };
 
 // Publications API
+exports.uploadPdfApi = (req, res) => {
+    if (!req.savedPdf) {
+        return res.status(400).json({ success: false, error: 'No PDF uploaded.' });
+    }
+    res.json({
+        success: true,
+        url: req.savedPdf.url,
+        filename: req.savedPdf.filename,
+        originalname: req.savedPdf.originalname,
+        size: req.savedPdf.size
+    });
+};
+
 exports.createPublicationApi = async (req, res) => {
     try {
-        const publication = await Publication.create(req.body);
+        const { title, category, published_date, file_url, heading_image, description, is_archived } = req.body;
+        const cleanFileUrl = file_url ? sanitizeFileUrl(file_url) : '';
+        if (file_url && file_url.trim() && !cleanFileUrl) {
+            return res.status(400).json({ success: false, error: 'Invalid File URL. Use an http(s) URL or uploaded /uploads/ path.' });
+        }
+
+        const publication = await Publication.create({
+            title,
+            category,
+            published_date: published_date || null,
+            file_url: cleanFileUrl || null,
+            heading_image,
+            description,
+            is_archived: Boolean(is_archived)
+        });
         res.json({ success: true, id: publication.id });
     } catch (error) {
         console.error(error);
@@ -1095,7 +1123,21 @@ exports.updatePublicationApi = async (req, res) => {
         const publication = await Publication.findByPk(req.params.id);
         if (!publication) return res.status(404).json({ success: false, error: 'Not Found' });
 
-        await publication.update(req.body);
+        const { title, category, published_date, file_url, heading_image, description, is_archived } = req.body;
+        const cleanFileUrl = file_url ? sanitizeFileUrl(file_url) : '';
+        if (file_url && file_url.trim() && !cleanFileUrl) {
+            return res.status(400).json({ success: false, error: 'Invalid File URL. Use an http(s) URL or uploaded /uploads/ path.' });
+        }
+
+        await publication.update({
+            title,
+            category,
+            published_date: published_date || null,
+            file_url: cleanFileUrl || null,
+            heading_image,
+            description,
+            is_archived: Boolean(is_archived)
+        });
         res.json({ success: true, id: publication.id });
     } catch (error) {
         console.error(error);
@@ -1398,9 +1440,16 @@ exports.getMedia = (req, res) => {
             console.error(err);
             files = [];
         }
-        // Filter images
+        // Filter images and PDFs
         const images = files.filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file));
-        res.render('admin/media', { images, path: '/media' });
+        const pdfs = files.filter(file => /\.pdf$/i.test(file));
+        res.render('admin/media', {
+            images,
+            pdfs,
+            error: req.query.error,
+            success: req.query.success,
+            path: '/media'
+        });
     });
 };
 
@@ -1413,11 +1462,16 @@ exports.postMedia = (req, res) => {
 };
 
 exports.deleteMedia = (req, res) => {
-    const filename = req.params.filename;
-    const filePath = path.join(__dirname, '../../public/uploads', filename);
+    const safeFilename = sanitizeStoredFilename(req.params.filename);
+    if (!safeFilename) {
+        return res.status(400).send('Invalid filename');
+    }
 
-    // Security check to prevent directory traversal
-    if (filename.includes('..') || filename.includes('/')) {
+    const uploadDir = path.resolve(__dirname, '../../public/uploads');
+    const filePath = path.resolve(uploadDir, safeFilename);
+
+    // Ensure resolved path stays strictly inside uploadDir
+    if (!filePath.startsWith(uploadDir + path.sep)) {
         return res.status(400).send('Invalid filename');
     }
 
@@ -1426,7 +1480,7 @@ exports.deleteMedia = (req, res) => {
             console.error('Error deleting file:', err);
             return res.redirect('/admin/media?error=Delete+failed');
         }
-        res.redirect('/admin/media?success=Image+deleted');
+        res.redirect('/admin/media?success=File+deleted');
     });
 };
 

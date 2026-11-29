@@ -28,9 +28,10 @@ router.post('/projects/:id/delete', ensureAuthenticated, checkPermission('manage
 const pubUpload = upload.fields([{ name: 'file', maxCount: 1 }, { name: 'image', maxCount: 1 }]);
 router.get('/publications', ensureAuthenticated, checkPermission('manage_publications'), adminController.getPublications);
 router.get('/publications/new', ensureAuthenticated, checkPermission('manage_publications'), adminController.getNewPublication);
-router.post('/publications', ensureAuthenticated, checkPermission('manage_publications'), pubUpload, adminController.postPublication);
+router.post('/publications/upload-pdf', ensureAuthenticated, checkPermission('manage_publications'), upload.handlePdfUploadJson, adminController.uploadPdfApi);
+router.post('/publications', ensureAuthenticated, checkPermission('manage_publications'), pubUpload, upload.sanitizeDiskUpload, adminController.postPublication);
 router.get('/publications/:id/edit', ensureAuthenticated, checkPermission('manage_publications'), adminController.getEditPublication);
-router.post('/publications/:id', ensureAuthenticated, checkPermission('manage_publications'), pubUpload, adminController.updatePublication);
+router.post('/publications/:id', ensureAuthenticated, checkPermission('manage_publications'), pubUpload, upload.sanitizeDiskUpload, adminController.updatePublication);
 router.post('/publications/:id/delete', ensureAuthenticated, checkPermission('manage_publications'), adminController.deletePublication);
 
 // Posts
@@ -112,7 +113,8 @@ router.delete('/settings/application-types/api', ensureAuthenticated, express.js
 
 // Media Library
 router.get('/media', ensureAuthenticated, adminController.getMedia);
-router.post('/media', ensureAuthenticated, upload.single('image'), adminController.postMedia);
+router.post('/media', ensureAuthenticated, upload.single('image'), upload.sanitizeDiskUpload, adminController.postMedia);
+router.post('/media/upload-pdf', ensureAuthenticated, upload.handlePdfUploadJson, adminController.uploadPdfApi);
 router.post('/media/:filename/delete', ensureAuthenticated, adminController.deleteMedia);
 
 // Notifications API
