@@ -1,0 +1,134 @@
+<style>
+    .rich-content-body a {
+        color: #0d9488 !important;
+        text-decoration: underline !important;
+        font-weight: 500;
+        word-break: break-word;
+    }
+    .rich-content-body a:hover {
+        color: #0f766e !important;
+    }
+</style>
+
+<div id="extracted-links-bar" class="hidden mt-8 pt-6 border-t border-gray-100">
+    <p class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Links</p>
+    <div id="extracted-links-list" class="flex flex-wrap gap-3"></div>
+</div>
+
+<script>
+    (function () {
+        const container = document.querySelector('.rich-content-body');
+        if (!container) return;
+
+        // 1. Auto-link plain-text URLs in text nodes (skip existing anchors/scripts/styles)
+        const urlRegex = /(https?:\/\/[^\s<>"')\]\}]+)/g;
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (node) {
+                const parent = node.parentElement;
+                if (!parent) return NodeFilter.FILTER_REJECT;
+                const tag = parent.tagName;
+                if (tag === 'A' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                if (urlRegex.test(node.nodeValue)) {
+                    urlRegex.lastIndex = 0;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+                return NodeFilter.FILTER_REJECT;
+            }
+        });
+
+        const textNodes = [];
+        let current;
+        while ((current = walker.nextNode())) {
+            textNodes.push(current);
+        }
+
+        textNodes.forEach(function (node) {
+            const text = node.nodeValue;
+            const frag = document.createDocumentFragment();
+            let lastIdx = 0;
+            let match;
+            urlRegex.lastIndex = 0;
+            while ((match = urlRegex.exec(text)) !== null) {
+                if (match.index > lastIdx) {
+                    frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+                }
+                let rawUrl = match[1];
+                let trailing = '';
+                while (/[.,;:!?]$/.test(rawUrl)) {
+                    trailing = rawUrl.slice(-1) + trailing;
+                    rawUrl = rawUrl.slice(0, -1);
+                }
+                const a = document.createElement('a');
+                a.href = rawUrl;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = rawUrl;
+                frag.appendChild(a);
+                if (trailing) {
+                    frag.appendChild(document.createTextNode(trailing));
+                }
+                lastIdx = match.index + match[1].length;
+            }
+            if (lastIdx < text.length) {
+                frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+            }
+            node.parentNode.replaceChild(frag, node);
+        });
+
+        // 2. Collect unique links and render clickable buttons
+        const seen = new Set();
+        const links = [];
+        container.querySelectorAll('a[href]').forEach(function (a) {
+            const href = (a.getAttribute('href') || '').trim();
+            if (!href || href === '#' || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+                return;
+            }
+            if (!href.startsWith('http://') && !href.startsWith('https://') && !href.startsWith('/')) {
+                return;
+            }
+            if (href.startsWith('http://') || href.startsWith('https://')) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+            }
+            if (seen.has(href)) return;
+            seen.add(href);
+
+            let label = (a.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!label || /^https?:\/\//i.test(label) || label.length > 48) {
+                try {
+                    const u = new URL(href, window.location.origin);
+                    const cleanPath = u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '');
+                    label = (u.hostname === window.location.hostname ? (cleanPath || 'Open Link') : u.hostname + (cleanPath.length > 24 ? cleanPath.slice(0, 24) + '…' : cleanPath));
+                } catch {
+                    label = 'Open Link';
+                }
+            }
+            links.push({ href: href, label: label });
+        });
+
+        if (links.length > 0) {
+            const bar = document.getElementById('extracted-links-bar');
+            const list = document.getElementById('extracted-links-list');
+            links.forEach(function (item) {
+                const btn = document.createElement('a');
+                btn.href = item.href;
+                if (item.href.startsWith('http')) {
+                    btn.target = '_blank';
+                    btn.rel = 'noopener noreferrer';
+                }
+                btn.className = 'inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-semibold shadow-sm transition';
+                btn.style.cssText = 'text-decoration: none; color: #ffffff;';
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-external-link-alt text-xs';
+                const span = document.createElement('span');
+                span.textContent = item.label;
+                btn.appendChild(icon);
+                btn.appendChild(span);
+                list.appendChild(btn);
+            });
+            bar.classList.remove('hidden');
+        }
+    })();
+</script>

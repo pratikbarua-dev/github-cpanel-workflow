@@ -40,7 +40,10 @@
             <div
                 class="prose prose-lg prose-teal mx-auto bg-white p-6 md:p-12 rounded-2xl shadow-sm border border-gray-100">
                 <!-- Quill content is raw HTML, so using unescaped output -->
-                <%- locale==='bn' && post.content_bn ? post.content_bn : post.content %>
+                <div class="rich-content-body">
+                    <%- locale==='bn' && post.content_bn ? post.content_bn : post.content %>
+                </div>
+                <%- include('partials/rich-content-links') %>
 
                     <!-- Interactions Section -->
                     <div class="mt-12 pt-8 border-t border-gray-100">
@@ -60,11 +63,17 @@
                                     </button>
                                     <% } %>
                                         <div class="flex gap-4">
-                                            <a href="#" class="text-gray-400 hover:text-[#1877F2] transition-colors"><i
+                                            <a href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(baseUrl + '/news/' + post.slug) %>"
+                                                target="_blank" rel="noopener noreferrer"
+                                                class="text-gray-400 hover:text-[#1877F2] transition-colors"><i
                                                     class="fab fa-facebook fa-lg"></i></a>
-                                            <a href="#" class="text-gray-400 hover:text-[#1DA1F2] transition-colors"><i
+                                            <a href="https://twitter.com/intent/tweet?url=<%= encodeURIComponent(baseUrl + '/news/' + post.slug) %>&text=<%= encodeURIComponent(post.title) %>"
+                                                target="_blank" rel="noopener noreferrer"
+                                                class="text-gray-400 hover:text-[#1DA1F2] transition-colors"><i
                                                     class="fab fa-twitter fa-lg"></i></a>
-                                            <a href="#" class="text-gray-400 hover:text-[#0A66C2] transition-colors"><i
+                                            <a href="https://www.linkedin.com/shareArticle?mini=true&url=<%= encodeURIComponent(baseUrl + '/news/' + post.slug) %>&title=<%= encodeURIComponent(post.title) %>"
+                                                target="_blank" rel="noopener noreferrer"
+                                                class="text-gray-400 hover:text-[#0A66C2] transition-colors"><i
                                                     class="fab fa-linkedin fa-lg"></i></a>
                                         </div>
                         </div>
