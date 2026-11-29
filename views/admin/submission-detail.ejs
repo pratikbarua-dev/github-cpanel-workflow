@@ -84,21 +84,39 @@
                         let parsedData = {}; 
                         try { parsedData = JSON.parse(submission.data); } catch(e) {}
                         
-                        // Build a map of field name -> label from form fields
+                        // Build a map of field name -> label & type from form fields
                         const fieldLabelMap = {};
+                        const fieldTypeMap = {};
                         if (submission.custom_form && submission.custom_form.form_fields) {
                             submission.custom_form.form_fields.forEach(field => {
                                 fieldLabelMap[field.name] = field.label;
+                                fieldTypeMap[field.name] = field.type;
                             });
                         }
                     %>
                     <% for (const [key, value] of Object.entries(parsedData)) { %>
                         <% if (key === 'captcha' || key === '_csrf') continue; %>
+                        <% const isPdf = typeof value === 'string' && value.startsWith('/uploads/') && value.toLowerCase().endsWith('.pdf'); %>
                         <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div class="text-sm font-medium text-slate-500">
                                 <%= fieldLabelMap[key] || key.replace(/_/g, ' ').replace('field ', '') %>
                             </div>
-                            <div class="md:col-span-2 text-sm text-slate-800 whitespace-pre-wrap"><%= value %></div>
+                            <div class="md:col-span-2 text-sm text-slate-800 whitespace-pre-wrap">
+                                <% if (isPdf) { %>
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        <a href="<%= value %>" target="_blank" rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-2 px-3.5 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition text-xs font-semibold shadow-sm">
+                                            <i class="fas fa-file-pdf"></i> View PDF
+                                        </a>
+                                        <a href="<%= value %>" download
+                                            class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition text-xs font-semibold">
+                                            <i class="fas fa-download"></i> Download
+                                        </a>
+                                    </div>
+                                <% } else { %>
+                                    <%= value %>
+                                <% } %>
+                            </div>
                         </div>
                     <% } %>
                     <% if (submission.custom_form) { %>
