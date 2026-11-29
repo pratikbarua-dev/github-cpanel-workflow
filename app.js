@@ -82,10 +82,10 @@ app.use((req, res, next) => {
 
 // Middleware
 app.use(cors({
-    origin: ['https://www.facebook.com', 'https://m.facebook.com', 'https://mbasic.facebook.com', 'http://localhost:3000', 'https://morphbangladesh.org'],
+    origin: ['https://www.facebook.com', 'https://m.facebook.com', 'https://mbasic.facebook.com', 'http://localhost:3000', 'https://morphbangladesh.org', 'https://claude.ai'],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key']
 }));
 app.use(helmet({
     contentSecurityPolicy: false, // Disabling CSP for development simplicity
@@ -174,6 +174,7 @@ app.use(morgan('combined', { stream: logger.stream }));
 // Routes
 app.use('/', require('./src/routes/publicRoutes'));
 app.use('/admin', require('./src/routes/adminRoutes'));
+app.use('/api', require('./src/routes/aiRoutes'));
 
 // Initialize Mail Cron Jobs and Tables
 // FORCE DISABLED BY ADMIN REQUEST
