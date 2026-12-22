@@ -197,6 +197,22 @@ async function runMigrations(sequelize) {
         }
 
         // 6. Ensure 'form_fields.type' ENUM includes 'pdf' (MySQL)
+        // Certificates: create the tables if the automatic sync could not (common on cPanel).
+        // Model.sync() without alter only runs CREATE TABLE IF NOT EXISTS. Templates first (foreign key).
+        for (const modelName of ['certificate_template', 'certificate']) {
+            const model = sequelize.models[modelName];
+            const tableName = model && model.getTableName();
+            if (model && !(await tableExists(tableName))) {
+                try {
+                    logger.info(`⚠️ Table "${tableName}" missing. Creating...`);
+                    await model.sync();
+                    logger.info(`✅ Table "${tableName}" created.`);
+                } catch (err) {
+                    logger.error(`⚠️ Failed to create "${tableName}": ${err.message}`);
+                }
+            }
+        }
+
         if (await tableExists('form_fields')) {
             if (sequelize.getDialect() === 'mysql') {
                 const ffInfo = await queryInterface.describeTable('form_fields');
