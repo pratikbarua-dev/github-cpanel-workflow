@@ -59,10 +59,17 @@ function dataToValues(data) {
 
 async function ensureBuiltinTemplates() {
     for (const b of BUILTIN_TEMPLATES) {
-        if (await CertificateTemplate.findOne({ where: { filename: b.filename } })) continue;
+        const existing = await CertificateTemplate.findOne({ where: { filename: b.filename } });
+        // Re-read a built-in whose fields are missing (e.g. first read happened before npm install)
+        if (existing && parseJson(existing.fields, []).length) continue;
         const buffer = await fs.promises.readFile(tpl.templatePath(b.filename));
         const info = await tpl.analyzeTemplate(buffer);
-        await CertificateTemplate.create({ ...b, original_name: path.basename(b.filename.slice(8)), fields: JSON.stringify(info.fields), is_active: true });
+        if (info.errors.length || !info.fields.length) {
+            logger.error(`Built-in certificate template ${b.filename} could not be read: ${info.errors.join(' ')}`);
+            continue; // try again on the next request
+        }
+        if (existing) await existing.update({ fields: JSON.stringify(info.fields) });
+        else await CertificateTemplate.create({ ...b, original_name: path.basename(b.filename.slice(8)), fields: JSON.stringify(info.fields), is_active: true });
     }
 }
 
