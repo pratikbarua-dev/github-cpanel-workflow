@@ -4356,6 +4356,10 @@ video {
 }
 
 /* Certificate verification page (/verify) */
+.whitespace-pre-line {
+  white-space: pre-line
+}
+
 .-mt-4 {
   margin-top: -1rem
 }

@@ -65,7 +65,7 @@
                         <% rows.forEach(function (r) { if (!r[1]) return; %>
                             <div class="px-6 py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
                                 <dt class="text-gray-500 font-medium"><%= r[0] %></dt>
-                                <dd class="sm:col-span-2 text-gray-900 break-words <%= r[0] === 'Verification code' ? 'font-mono' : '' %> <%= r[0] === 'Recipient' ? 'font-semibold' : '' %>"><%= r[1] %></dd>
+                                <dd class="sm:col-span-2 text-gray-900 break-words whitespace-pre-line <%= r[0] === 'Verification code' ? 'font-mono' : '' %> <%= r[0] === 'Recipient' ? 'font-semibold' : '' %>"><%= r[1] %></dd>
                             </div>
                         <% }); %>
                     </dl>
