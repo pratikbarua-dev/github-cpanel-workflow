@@ -1,87 +1,235 @@
 <%- include('partials/header', { description: 'Verify the authenticity of a certificate issued by Moulovibari Research and Partnership Hub (MoRPH).' }) %>
 
-    <section class="relative py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-cyan-50/40 to-white flex-grow">
-        <div class="max-w-2xl mx-auto">
+<%
+    const hasError = typeof error !== 'undefined' && error;
+    const showResult = searched || hasError;
+    const valid = certificate && certificate.status === 'valid';
+    const verifyLink = certificate ? `${baseUrl}/verify/${encodeURIComponent(certificate.code)}` : '';
+%>
 
-            <div class="text-center mb-10">
-                <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-cyan-500 flex items-center justify-center text-white shadow-md shadow-cyan-200">
-                    <i class="fas fa-certificate text-2xl"></i>
-                </div>
-                <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Verify a Certificate</h1>
-                <p class="text-gray-500 text-base md:text-lg">Scan the QR code on a MoRPH certificate, or enter the verification code printed on it.</p>
-            </div>
+<style>
+    .vfy { --teal: #097079; --teal-2: #159c94; --navy: #1F4E79; --gold: #9A7B1C; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+           --ok: #15803d; --ok-bg: #ecfdf5; --bad: #b91c1c; --bad-bg: #fef2f2; flex-grow: 1; background: #f8fafc; }
+    .vfy * { box-sizing: border-box; }
+    .vfy-wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
 
-            <form action="/verify" method="GET" class="bg-white rounded-2xl shadow-lg shadow-cyan-900/5 p-6 border border-gray-100 flex flex-col sm:flex-row gap-3 mb-8">
-                <label for="code" class="sr-only">Verification code</label>
-                <input id="code" name="code" type="text" required value="<%= code || '' %>"
-                    placeholder="e.g. MORPH-AB3CD-EF4GH" autocomplete="off" spellcheck="false"
-                    class="flex-grow px-4 py-3 border border-gray-300 rounded-lg uppercase tracking-wider focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
-                <button type="submit" class="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-3 rounded-lg font-semibold transition">
-                    Verify
-                </button>
+    /* Hero */
+    .vfy-hero { position: relative; overflow: hidden; color: #fff; text-align: center;
+                background: radial-gradient(1200px 400px at 50% -10%, #1aa9a0 0%, transparent 60%), linear-gradient(135deg, #075a62 0%, #097079 45%, #0b5063 100%); }
+    .vfy-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .08;
+                       background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 18px 18px; }
+    .vfy-hero .vfy-wrap { position: relative; z-index: 1; padding-top: 56px; padding-bottom: 72px; }
+    .vfy-hero.compact .vfy-wrap { padding-top: 32px; padding-bottom: 64px; }
+    .vfy-logo { display: inline-flex; align-items: center; justify-content: center; background: #fff; border-radius: 20px;
+                padding: 14px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.18); margin-bottom: 22px; }
+    .vfy-logo img { height: 64px; width: auto; display: block; }
+    .vfy-hero.compact .vfy-logo { padding: 10px 14px; border-radius: 16px; margin-bottom: 14px; }
+    .vfy-hero.compact .vfy-logo img { height: 42px; }
+    .vfy-eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: #a7f3ec; margin: 0 0 8px; }
+    .vfy-hero h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; font-weight: 800; margin: 0 0 10px; color: #fff; }
+    .vfy-hero.compact h1 { font-size: clamp(22px, 3vw, 28px); }
+    .vfy-lead { color: #d5f5f2; font-size: 16px; margin: 0 auto; max-width: 520px; }
+    .vfy-hero.compact .vfy-lead { display: none; }
+
+    /* Search */
+    .vfy-search { margin: 28px auto 0; max-width: 560px; display: flex; gap: 8px; background: #fff; border-radius: 14px; padding: 6px;
+                  box-shadow: 0 12px 30px rgba(3, 47, 52, .25); }
+    .vfy-search .field { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: var(--muted); }
+    .vfy-search input { flex: 1; border: 0; outline: 0; font-size: 16px; padding: 12px 0; color: var(--ink); background: transparent;
+                        text-transform: uppercase; letter-spacing: .06em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width: 0; }
+    .vfy-search input::placeholder { text-transform: none; letter-spacing: 0; font-family: inherit; color: #94a3b8; }
+    .vfy-btn { border: 0; cursor: pointer; border-radius: 10px; font-weight: 700; font-size: 15px; padding: 12px 22px; color: #fff;
+               background: linear-gradient(135deg, var(--teal-2), var(--teal)); transition: filter .15s, transform .05s; white-space: nowrap; }
+    .vfy-btn:hover { filter: brightness(1.08); } .vfy-btn:active { transform: translateY(1px); }
+    .vfy-alt { margin-top: 14px; font-size: 14px; color: #d5f5f2; }
+    .vfy-alt summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
+    .vfy-alt summary::-webkit-details-marker { display: none; }
+    .vfy-alt form { margin: 14px auto 0; max-width: 560px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; background: rgba(255,255,255,.12);
+                    padding: 8px; border-radius: 14px; backdrop-filter: blur(4px); }
+    .vfy-alt input { border: 0; border-radius: 10px; padding: 11px 12px; font-size: 15px; color: var(--ink); outline: 0; min-width: 0; }
+
+    /* Body */
+    .vfy-body { margin-top: -40px; position: relative; z-index: 2; padding-bottom: 64px; }
+
+    /* Status banner */
+    .vfy-status { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: 16px 16px 0 0; }
+    .vfy-status .icon { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 20px; color: #fff; flex-shrink: 0; }
+    .vfy-status h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .vfy-status p { margin: 2px 0 0; font-size: 14px; }
+    .vfy-status.ok { background: var(--ok-bg); color: var(--ok); border-bottom: 1px solid #bbf7d0; } .vfy-status.ok .icon { background: var(--ok); }
+    .vfy-status.bad { background: var(--bad-bg); color: var(--bad); border-bottom: 1px solid #fecaca; } .vfy-status.bad .icon { background: var(--bad); }
+
+    /* Certificate card */
+    .vfy-card { background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, .10), 0 2px 6px rgba(15,23,42,.05); border: 1px solid var(--line); }
+    .vfy-cert { position: relative; margin: 20px; padding: 28px 28px 24px; border-radius: 12px; text-align: center; overflow: hidden;
+                background: linear-gradient(180deg, #fbfdff, #f3f8fb) padding-box, linear-gradient(135deg, var(--navy), var(--teal-2)) border-box; border: 2px solid transparent; }
+    .vfy-cert.revoked { filter: grayscale(.85); opacity: .75; }
+    .vfy-cert .org { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--navy); font-weight: 700; font-size: 14px; }
+    .vfy-cert .org img { height: 30px; width: auto; }
+    .vfy-cert .type { position: relative; margin: 18px 0 4px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+    .vfy-cert .to { position: relative; font-size: 13px; color: var(--muted); font-style: italic; margin-top: 10px; }
+    .vfy-cert .name { position: relative; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(26px, 4.5vw, 36px); font-weight: 700; color: var(--ink); margin: 4px 0 2px; line-height: 1.2; }
+    .vfy-cert .rule { width: 90px; height: 2px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+    .vfy-stamp { position: absolute; top: 16px; right: 16px; transform: rotate(8deg); border: 2px solid var(--bad); color: var(--bad);
+                 font-weight: 800; letter-spacing: .14em; font-size: 12px; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,.85); }
+
+    .vfy-details { margin: 0; padding: 4px 28px 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+    .vfy-details .row { padding: 14px 0; border-bottom: 1px solid #eef2f6; min-width: 0; }
+    .vfy-details .row.wide { grid-column: 1 / -1; }
+    .vfy-details dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .vfy-details dd { margin: 0; color: var(--ink); font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+    .vfy-details dd.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+
+    .vfy-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 18px 28px 24px; }
+    .vfy-actions .hint { color: var(--muted); font-size: 13px; flex: 1 1 260px; margin: 0; }
+    .vfy-actions .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .vfy-ghost { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .vfy-ghost:hover { border-color: var(--teal-2); color: var(--teal); }
+    .vfy-actions a.vfy-btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+
+    /* Not found / error */
+    .vfy-msg { padding: 28px; display: flex; gap: 16px; align-items: flex-start; }
+    .vfy-msg .icon { width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+    .vfy-msg h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; color: var(--ink); }
+    .vfy-msg p { margin: 0 0 6px; color: #475569; font-size: 15px; }
+    .vfy-msg a { color: var(--teal); font-weight: 600; }
+
+    /* How it works */
+    .vfy-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .vfy-step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
+    .vfy-step .n { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: 16px; margin-bottom: 12px;
+                   background: linear-gradient(135deg, var(--teal-2), var(--teal)); }
+    .vfy-step h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ink); }
+    .vfy-step p { margin: 0; font-size: 14px; color: var(--muted); }
+    .vfy-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 22px; }
+    .vfy-note a { color: var(--teal); font-weight: 600; }
+
+    @media (max-width: 640px) {
+        .vfy-search { flex-direction: column; } .vfy-search .field { padding: 4px 10px; } .vfy-btn { width: 100%; }
+        .vfy-alt form { grid-template-columns: 1fr; }
+        .vfy-details { grid-template-columns: 1fr; padding: 4px 20px 8px; }
+        .vfy-cert { margin: 14px; padding: 24px 16px 20px; }
+        .vfy-actions { padding: 16px 20px 20px; } .vfy-actions .btns { width: 100%; } .vfy-actions .btns > * { flex: 1; justify-content: center; text-align: center; }
+        .vfy-steps { grid-template-columns: 1fr; }
+        .vfy-stamp { top: 10px; right: 10px; }
+    }
+</style>
+
+<section class="vfy">
+    <div class="vfy-hero <%= showResult ? 'compact' : '' %>">
+        <div class="vfy-wrap">
+            <a href="/verify" class="vfy-logo" aria-label="Certificate verification home">
+                <img src="/images/morph-logo-transparent.png" alt="MoRPH">
+            </a>
+            <p class="vfy-eyebrow">Certificate verification</p>
+            <h1>Verify a MoRPH certificate</h1>
+            <p class="vfy-lead">Scan the QR code on the certificate, or type the verification code printed under it.</p>
+
+            <form class="vfy-search" action="/verify" method="GET" role="search">
+                <label class="field">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i>
+                    <span class="sr-only">Verification code</span>
+                    <input name="code" type="text" required value="<%= code || '' %>" placeholder="e.g. MORPH-AB3CD-EF4GH" autocomplete="off" spellcheck="false">
+                </label>
+                <button type="submit" class="vfy-btn">Verify</button>
             </form>
 
-            <details class="mb-8 -mt-4 text-sm" <%= (lookup.ref || lookup.name) ? 'open' : '' %>>
-                <summary class="cursor-pointer text-cyan-700 hover:underline text-center">No code? Look it up by reference number and name</summary>
-                <form action="/verify" method="GET" class="mt-4 bg-white rounded-2xl shadow-sm p-6 border border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input name="ref" type="text" required value="<%= lookup.ref %>" placeholder="Reference no. (as printed)" aria-label="Reference number"
-                        class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
-                    <input name="name" type="text" required value="<%= lookup.name %>" placeholder="Recipient's full name" aria-label="Recipient name"
-                        class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
-                    <button type="submit" class="sm:col-span-2 bg-gray-800 hover:bg-gray-900 text-white px-6 py-3 rounded-lg font-semibold transition">Look up</button>
+            <details class="vfy-alt" <%= (lookup.ref || lookup.name) ? 'open' : '' %>>
+                <summary><i class="fas fa-search" aria-hidden="true"></i> No code? Search by reference number and name</summary>
+                <form action="/verify" method="GET">
+                    <input name="ref" type="text" required value="<%= lookup.ref %>" placeholder="Reference no." aria-label="Reference number">
+                    <input name="name" type="text" required value="<%= lookup.name %>" placeholder="Recipient's full name" aria-label="Recipient name">
+                    <button type="submit" class="vfy-btn">Search</button>
                 </form>
             </details>
-
-            <% if (typeof error !== 'undefined' && error) { %>
-                <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-800"><%= error %></div>
-            <% } else if (searched && !certificate) { %>
-                <div class="rounded-2xl border border-red-200 bg-red-50 p-6">
-                    <div class="flex items-start gap-3">
-                        <i class="fas fa-times-circle text-red-500 text-2xl mt-0.5"></i>
-                        <div>
-                            <h2 class="font-bold text-red-800 text-lg">No certificate found</h2>
-                            <p class="text-red-700 text-sm mt-1"><% if (code) { %>No MoRPH certificate matches the code <span class="font-mono font-semibold break-all"><%= code %></span>.<% } else { %>No MoRPH certificate matches that reference number and name.<% } %> Check what you entered and try again. If it still fails, the certificate may not be genuine. Contact us to confirm.</p>
-                        </div>
-                    </div>
-                </div>
-            <% } else if (certificate) { %>
-                <% const valid = certificate.status === 'valid'; %>
-                <div class="rounded-2xl border <%= valid ? 'border-green-200' : 'border-red-200' %> bg-white shadow-lg shadow-cyan-900/5 overflow-hidden">
-                    <div class="px-6 py-5 flex items-center gap-3 <%= valid ? 'bg-green-50' : 'bg-red-50' %>">
-                        <i class="fas <%= valid ? 'fa-check-circle text-green-600' : 'fa-ban text-red-600' %> text-3xl"></i>
-                        <div>
-                            <h2 class="font-bold text-lg <%= valid ? 'text-green-800' : 'text-red-800' %>">
-                                <%= valid ? 'Valid certificate' : 'This certificate has been revoked' %>
-                            </h2>
-                            <p class="text-sm <%= valid ? 'text-green-700' : 'text-red-700' %>">
-                                <%= valid ? 'Issued by Moulovibari Research and Partnership Hub (MoRPH).' : 'MoRPH no longer recognises this certificate as valid.' %>
-                            </p>
-                        </div>
-                    </div>
-                    <dl class="divide-y divide-gray-100 text-sm">
-                        <% const rows = [['Recipient', certificate.recipient_name], ['Certificate', certificate.certificate_type]]
-                            .concat(details.map(function (d) { return [d.label, d.value]; }))
-                            .concat([['Reference no.', certificate.reference_no], ['Verification code', certificate.code]]); %>
-                        <% rows.forEach(function (r) { if (!r[1]) return; %>
-                            <div class="px-6 py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
-                                <dt class="text-gray-500 font-medium"><%= r[0] %></dt>
-                                <dd class="sm:col-span-2 text-gray-900 break-words whitespace-pre-line <%= r[0] === 'Verification code' ? 'font-mono' : '' %> <%= r[0] === 'Recipient' ? 'font-semibold' : '' %>"><%= r[1] %></dd>
-                            </div>
-                        <% }); %>
-                    </dl>
-                </div>
-                <% if (typeof pdfAvailable !== 'undefined' && pdfAvailable) { %>
-                    <div class="text-center mt-6">
-                        <a href="/verify/<%= encodeURIComponent(certificate.code) %>/certificate.pdf" target="_blank" rel="noopener"
-                            class="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-3 rounded-lg font-semibold transition">
-                            <i class="fas fa-file-pdf"></i> View original certificate
-                        </a>
-                    </div>
-                <% } %>
-                <p class="text-xs text-gray-400 text-center mt-4">Check that the details above<%= (typeof pdfAvailable !== 'undefined' && pdfAvailable) ? ' and the original' : '' %> match the certificate you were given exactly.</p>
-            <% } %>
-
         </div>
-    </section>
+    </div>
+
+    <div class="vfy-wrap vfy-body">
+        <% if (hasError) { %>
+            <div class="vfy-card vfy-msg">
+                <div class="icon" style="background:#fffbeb;color:#b45309"><i class="fas fa-exclamation-triangle"></i></div>
+                <div><h2>Can't check right now</h2><p><%= error %></p></div>
+            </div>
+
+        <% } else if (searched && !certificate) { %>
+            <div class="vfy-card vfy-msg">
+                <div class="icon" style="background:var(--bad-bg);color:var(--bad)"><i class="fas fa-times"></i></div>
+                <div>
+                    <h2>No certificate found</h2>
+                    <% if (code) { %>
+                        <p>No MoRPH certificate has the code <strong style="font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere"><%= code %></strong>.</p>
+                    <% } else { %>
+                        <p>No MoRPH certificate matches that reference number and name.</p>
+                    <% } %>
+                    <p>Check for typing mistakes and try again. If it still isn't found, the certificate may not be genuine. <a href="/contact">Contact MoRPH</a> to confirm.</p>
+                </div>
+            </div>
+
+        <% } else if (certificate) { %>
+            <div class="vfy-card">
+                <div class="vfy-status <%= valid ? 'ok' : 'bad' %>">
+                    <div class="icon"><i class="fas <%= valid ? 'fa-check' : 'fa-ban' %>"></i></div>
+                    <div>
+                        <h2><%= valid ? 'Verified: this certificate is genuine' : 'This certificate has been revoked' %></h2>
+                        <p><%= valid ? 'Issued by Moulovibari Research and Partnership Hub (MoRPH).' : 'MoRPH no longer recognises this certificate as valid.' %></p>
+                    </div>
+                </div>
+
+                <div class="vfy-cert <%= valid ? '' : 'revoked' %>">
+                    <% if (!valid) { %><div class="vfy-stamp">REVOKED</div><% } %>
+                    <div class="org"><img src="/images/morph-logo-transparent.png" alt="">Moulovibari Research and Partnership Hub</div>
+                    <% if (certificate.certificate_type) { %><div class="type"><%= certificate.certificate_type %></div><% } %>
+                    <div class="to">This certifies</div>
+                    <div class="name"><%= certificate.recipient_name %></div>
+                    <div class="rule"></div>
+                </div>
+
+                <%
+                    // Short values sit two per row; long or multi-line values get a full row, after them
+                    const isWide = function (v) { return v.length > 40 || v.indexOf('\n') !== -1; };
+                    const rows = details.map(function (d) { return { label: d.label, value: d.value, mono: false }; });
+                    if (certificate.reference_no) rows.push({ label: 'Reference no.', value: certificate.reference_no, mono: true });
+                    rows.push({ label: 'Verification code', value: certificate.code, mono: true });
+                    const shortRows = rows.filter(function (r) { return !isWide(r.value); });
+                    const wideRows = rows.filter(function (r) { return isWide(r.value); });
+                %>
+                <dl class="vfy-details">
+                    <% shortRows.concat(wideRows).forEach(function (r) { %>
+                        <div class="row <%= isWide(r.value) ? 'wide' : '' %>"><dt><%= r.label %></dt><dd class="<%= r.mono ? 'mono' : '' %>"><%= r.value %></dd></div>
+                    <% }); %>
+                </dl>
+
+                <div class="vfy-actions">
+                    <p class="hint"><i class="fas fa-info-circle"></i> Make sure these details match the certificate you were given<%= pdfAvailable ? ', or compare it with the original' : '' %>.</p>
+                    <div class="btns">
+                        <button type="button" class="vfy-ghost" data-link="<%= verifyLink %>" onclick="vfyCopy(this)"><i class="far fa-copy"></i> Copy link</button>
+                        <% if (pdfAvailable) { %>
+                            <a class="vfy-btn" href="/verify/<%= encodeURIComponent(certificate.code) %>/certificate.pdf" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> View original</a>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+        <% } else { %>
+            <div class="vfy-steps">
+                <div class="vfy-step"><div class="n"><i class="fas fa-qrcode"></i></div><h3>Scan or type</h3><p>Scan the QR code under the signature, or enter the code printed below it.</p></div>
+                <div class="vfy-step"><div class="n"><i class="fas fa-shield-alt"></i></div><h3>Get the result</h3><p>You'll see right away whether MoRPH issued the certificate and whether it is still valid.</p></div>
+                <div class="vfy-step"><div class="n"><i class="fas fa-clipboard-check"></i></div><h3>Compare</h3><p>Check that the name and details match the certificate you were given.</p></div>
+            </div>
+        <% } %>
+
+        <p class="vfy-note">Questions about a certificate? <a href="/contact">Contact MoRPH</a></p>
+    </div>
+</section>
+
+<script>
+    function vfyCopy(btn) {
+        var link = btn.getAttribute('data-link');
+        var done = function () { var t = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i> Copied'; setTimeout(function () { btn.innerHTML = t; }, 1600); };
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { window.prompt('Copy this link:', link); });
+        else window.prompt('Copy this link:', link);
+    }
+</script>
 
 <%- include('partials/footer') %>

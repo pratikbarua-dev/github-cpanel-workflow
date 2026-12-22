@@ -215,6 +215,7 @@ function derive(fields, data, explicit) {
 async function prepareIssue({ templateId, values = {}, code, recipientName, referenceNo, certificateType, showPdf = true, notes }) {
     let template = null;
     if (templateId !== undefined && templateId !== null && templateId !== '' && templateId !== 'none') {
+        await ensureBuiltinTemplates();
         template = await CertificateTemplate.findByPk(templateId);
         if (!template) throw new CertificateError('The selected template does not exist.', 404);
     }
