@@ -38,6 +38,12 @@ router.get('/search', publicController.getSearch);
 router.get('/forms/:slug', publicController.getForm);
 router.post('/forms/:id/submit', upload.handleFormPdfUploads, publicController.submitForm);
 
+// Certificate verification
+const certificateController = require('../controllers/certificateController');
+router.get('/verify', certificateController.getVerify);
+router.get('/verify/:code', certificateController.getVerifyResult);
+router.get('/verify/:code/certificate.pdf', certificateController.getVerifyPdf);
+
 // CAPTCHA
 router.get('/captcha', publicController.getCaptcha);
 

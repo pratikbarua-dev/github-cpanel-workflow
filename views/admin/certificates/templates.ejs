@@ -1,0 +1,54 @@
+<%- include('../partials/header', { title: 'Certificate Templates', path: '/certificates' }) %>
+
+    <main class="flex-grow overflow-y-auto p-6">
+        <div class="flex flex-wrap gap-3 justify-between items-center mb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Certificates</h1>
+                <p class="text-sm text-gray-500">Templates are Word files with placeholders like <span class="font-mono">{{name}}</span>. Change the design any time by uploading a new file.</p>
+            </div>
+            <a href="/admin/certificates/templates/new" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                <i class="fas fa-upload mr-2"></i> Upload Template
+            </a>
+        </div>
+
+        <%- include('_tabs', { tab: 'templates' }) %>
+
+        <% if (error) { %><div class="mb-4 p-4 rounded-lg bg-red-100 text-red-700 text-sm"><%= error %></div><% } %>
+        <% if (saved) { %><div class="mb-4 p-4 rounded-lg bg-green-100 text-green-700 text-sm">Done.</div><% } %>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">
+            <% templates.forEach(function (t) { let fields = []; try { fields = JSON.parse(t.fields || '[]'); } catch (e) {} %>
+                <div class="bg-white rounded-xl border <%= t.is_active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-70' %> p-5 flex flex-col">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="font-semibold text-gray-800"><%= t.name %></h2>
+                            <p class="text-xs text-gray-500"><%= t.certificate_type || '' %></p>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <% if (t.filename.startsWith('builtin:')) { %><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">BUILT-IN</span><% } %>
+                            <% if (!t.is_active) { %><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">INACTIVE</span><% } %>
+                        </div>
+                    </div>
+                    <% if (t.description) { %><p class="text-sm text-gray-600 mt-2"><%= t.description %></p><% } %>
+                    <div class="flex flex-wrap gap-1 mt-3">
+                        <% fields.forEach(function (f) { %><span class="px-2 py-0.5 rounded bg-gray-50 border border-gray-200 text-xs font-mono text-gray-600">{{<%= f.key %>}}</span><% }); %>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-3 flex-grow">Used for <%= counts[t.id] || 0 %> certificate<%= counts[t.id] === 1 ? '' : 's' %></p>
+                    <div class="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100 text-sm">
+                        <% if (t.is_active) { %><a href="/admin/certificates/new?template=<%= t.id %>" class="text-teal-700 font-semibold hover:underline">Use</a><% } %>
+                        <a href="/admin/certificates/templates/<%= t.id %>/edit" class="text-blue-600 hover:underline">Edit</a>
+                        <a href="/admin/certificates/templates/<%= t.id %>/download" class="text-gray-600 hover:underline"><i class="fas fa-download mr-1"></i>.docx</a>
+                        <% if (!t.filename.startsWith('builtin:') && !counts[t.id]) { %>
+                            <form action="/admin/certificates/templates/<%= t.id %>/delete" method="POST" class="ml-auto" onsubmit="return confirm('Delete this template?');">
+                                <button class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                            </form>
+                        <% } %>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+
+        <%- include('_howto') %>
+    </main>
+
+<%- include('../partials/footer') %>

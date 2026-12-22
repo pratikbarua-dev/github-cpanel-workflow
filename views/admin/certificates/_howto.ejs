@@ -1,0 +1,16 @@
+<details class="bg-white rounded-xl border border-gray-200 p-5 text-sm text-gray-700" <%= locals.open ? 'open' : '' %>>
+    <summary class="font-semibold text-gray-800 cursor-pointer">How to make a template</summary>
+    <ol class="list-decimal ml-5 mt-3 space-y-2">
+        <li>Design the certificate in Word, or download an existing template and edit it.</li>
+        <li>Where details should go, type a placeholder in double curly braces, e.g. <span class="font-mono">{{name}}</span>, <span class="font-mono">{{designation}}</span>, <span class="font-mono">{{date}}</span>. Use letters, digits and <span class="font-mono">_</span> only. Each one becomes a field in the issue form.</li>
+        <li>Add these where you want them. The website fills them in automatically:
+            <ul class="list-disc ml-5 mt-1 space-y-1">
+                <li><span class="font-mono">{{qr}}</span>: the QR code image (2.2 cm). Put it on its own line.</li>
+                <li><span class="font-mono">{{code}}</span>: the verification code, e.g. printed under the QR.</li>
+                <li><span class="font-mono">{{verify_url}}</span>: the full verification link.</li>
+            </ul>
+        </li>
+        <li>Formatting such as bold, font and colour applies to the filled-in text. Format the whole placeholder at once.</li>
+        <li><b>Tip:</b> type each placeholder in one go. If Word reports it as unsupported, delete it and type it again.</li>
+    </ol>
+</details>

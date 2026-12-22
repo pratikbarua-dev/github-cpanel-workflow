@@ -1,8 +1,9 @@
 const formsService = require('../services/formsConnectorService');
+const certificateTools = require('./certificateTools');
 
 const SERVER_INFO = {
     name: 'morph-forms-connector',
-    version: '1.0.0'
+    version: '1.1.0'
 };
 
 const SUPPORTED_PROTOCOL_VERSION = '2024-11-05';
@@ -27,7 +28,7 @@ const FIELD_SCHEMA = {
     required: ['label', 'type']
 };
 
-const TOOLS = [
+const FORM_TOOLS = [
     {
         name: 'list_forms',
         description: 'List all custom forms with their IDs, slugs, statuses, field counts, and response counts.',
@@ -127,7 +128,13 @@ const TOOLS = [
     }
 ];
 
+const TOOLS = [...FORM_TOOLS, ...certificateTools.TOOLS];
+
 async function executeTool(name, args = {}, context = {}) {
+    if (certificateTools.NAMES.has(name)) {
+        return await certificateTools.execute(name, args, context);
+    }
+
     const baseUrl = context.baseUrl || process.env.BASE_URL || '';
 
     switch (name) {
@@ -219,18 +226,14 @@ async function handleMcpMessage(msg, context = {}) {
             const toolArgs = params.arguments || {};
             try {
                 const data = await executeTool(toolName, toolArgs, context);
+                // Tools that return files hand over ready-made MCP content (text + embedded resource)
+                const content = data && Array.isArray(data.__mcpContent)
+                    ? data.__mcpContent
+                    : [{ type: 'text', text: JSON.stringify(data, null, 2) }];
                 return {
                     jsonrpc: '2.0',
                     id,
-                    result: {
-                        content: [
-                            {
-                                type: 'text',
-                                text: JSON.stringify(data, null, 2)
-                            }
-                        ],
-                        isError: false
-                    }
+                    result: { content, isError: false }
                 };
             } catch (toolErr) {
                 return {

@@ -252,12 +252,42 @@ const Partner = sequelize.define('partner', {
     }
 });
 
+const CertificateTemplate = sequelize.define('certificate_template', {
+    name: { type: Sequelize.STRING, allowNull: false },
+    certificate_type: { type: Sequelize.STRING }, // e.g. "Certificate of Experience"
+    description: { type: Sequelize.TEXT },
+    // Stored file: "builtin:<file>" for templates shipped with the site, else a file in storage/certificates/templates
+    filename: { type: Sequelize.STRING, allowNull: false },
+    original_name: { type: Sequelize.STRING },
+    fields: { type: Sequelize.TEXT }, // JSON: [{ key, label, hint, multiline }]
+    is_active: { type: Sequelize.BOOLEAN, defaultValue: true }
+});
+
+const Certificate = sequelize.define('certificate', {
+    // Public verification code printed on the certificate and encoded in its QR code
+    code: { type: Sequelize.STRING(64), allowNull: false, unique: true },
+    reference_no: { type: Sequelize.STRING },
+    recipient_name: { type: Sequelize.STRING, allowNull: false },
+    certificate_type: { type: Sequelize.STRING },
+    data: { type: Sequelize.TEXT('long') }, // JSON: [{ key, label, value }] as filled in the form
+    docx_filename: { type: Sequelize.STRING }, // generated Word file (storage/certificates/generated)
+    pdf_filename: { type: Sequelize.STRING },  // final signed PDF (storage/certificates/pdfs)
+    show_pdf: { type: Sequelize.BOOLEAN, defaultValue: true }, // offer the PDF on the public verify page
+    status: { type: Sequelize.ENUM('valid', 'revoked'), defaultValue: 'valid' },
+    revoked_reason: { type: Sequelize.STRING },
+    issued_by_user: { type: Sequelize.STRING }, // admin email, for the audit trail
+    notes: { type: Sequelize.TEXT } // internal only, never shown publicly
+});
+
 // Associations
 CustomForm.hasMany(FormField, { onDelete: 'CASCADE' });
 FormField.belongsTo(CustomForm);
 
 CustomForm.hasMany(FormResponse, { onDelete: 'CASCADE' });
 FormResponse.belongsTo(CustomForm);
+
+CertificateTemplate.hasMany(Certificate, { foreignKey: 'template_id' });
+Certificate.belongsTo(CertificateTemplate, { foreignKey: 'template_id', as: 'template' });
 
 // Polymorphic Associations for Comments and Likes
 // We will manually handle the "type" (Project vs Post) or simply relate them optionally to both given simplicity
@@ -287,5 +317,7 @@ module.exports = {
     Comment,
     Like,
     GlobalSetting,
-    Partner
+    Partner,
+    Certificate,
+    CertificateTemplate
 };

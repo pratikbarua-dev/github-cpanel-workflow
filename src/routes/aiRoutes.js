@@ -3,6 +3,7 @@ const router = express.Router();
 const { requireAiConnectorAuth } = require('../middleware/aiAuth');
 const { handleMcpMessage, SERVER_INFO } = require('../mcp/mcpDispatcher');
 const formsService = require('../services/formsConnectorService');
+const certificateTools = require('../mcp/certificateTools');
 
 function getRequestBaseUrl(req) {
     if (process.env.BASE_URL) return process.env.BASE_URL;
@@ -140,6 +141,50 @@ router.delete('/ai/responses/:responseId', async (req, res) => {
         res.json({ success: true, deleted: true });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// ---------- Certificates (same rules as the MCP tools and the admin panel) ----------
+
+// :ref is a numeric id or a verification code
+const refArgs = (ref) => (/^\d+$/.test(ref) ? { id: Number(ref) } : { code: ref });
+
+function certRoute(toolName, buildArgs, successStatus = 200) {
+    return async (req, res) => {
+        try {
+            const data = await certificateTools.execute(toolName, buildArgs(req), { baseUrl: getRequestBaseUrl(req) });
+            res.status(successStatus).json({ success: true, ...data });
+        } catch (err) {
+            res.status(err.status || 500).json({ success: false, error: err.message });
+        }
+    };
+}
+
+router.get('/ai/certificate-templates', certRoute('list_certificate_templates', (req) => ({ include_inactive: req.query.include_inactive !== 'false' })));
+router.get('/ai/certificate-templates/:id', certRoute('get_certificate_template', (req) => ({ id: Number(req.params.id) })));
+router.get('/ai/certificates', certRoute('list_certificates', (req) => ({
+    search: req.query.search, status: req.query.status,
+    template_id: req.query.template_id ? Number(req.query.template_id) : undefined,
+    limit: req.query.limit, offset: req.query.offset
+})));
+router.post('/ai/certificates', express.json(), certRoute('issue_certificate', (req) => req.body || {}, 201));
+router.get('/ai/certificates/:ref', certRoute('get_certificate', (req) => refArgs(req.params.ref)));
+router.patch('/ai/certificates/:ref', express.json(), certRoute('update_certificate', (req) => ({ ...(req.body || {}), ...refArgs(req.params.ref) })));
+router.post('/ai/certificates/:ref/revoke', express.json(), certRoute('revoke_certificate', (req) => ({ ...refArgs(req.params.ref), reason: (req.body || {}).reason })));
+router.post('/ai/certificates/:ref/pdf', express.json(), certRoute('attach_certificate_pdf', (req) => ({ ...refArgs(req.params.ref), pdf_base64: (req.body || {}).pdf_base64 })));
+router.delete('/ai/certificates/:ref', certRoute('delete_certificate', (req) => refArgs(req.params.ref)));
+router.get('/ai/verify/:code', certRoute('verify_certificate', (req) => ({ code: req.params.code })));
+
+// Binary download of the generated Word file
+router.get('/ai/certificates/:ref/docx', async (req, res) => {
+    try {
+        const data = await certificateTools.execute('download_certificate_docx', refArgs(req.params.ref), { baseUrl: getRequestBaseUrl(req) });
+        const blob = data.__mcpContent.find(c => c.type === 'resource').resource.blob;
+        res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.set('Content-Disposition', `attachment; filename="${data.filename}"`);
+        res.send(Buffer.from(blob, 'base64'));
+    } catch (err) {
+        res.status(err.status || 500).json({ success: false, error: err.message });
     }
 });
 

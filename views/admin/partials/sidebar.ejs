@@ -88,6 +88,14 @@
             </a>
         </li>
 
+        <!-- Certificates -->
+        <li class="list <%= locals.path.startsWith('/certificates') ? 'active' : '' %>">
+            <a href="/admin/certificates">
+                <span class="icon"><i class="fas fa-certificate"></i></span>
+                <span class="title">Certificates</span>
+            </a>
+        </li>
+
         <!-- Forms -->
         <li class="list <%= locals.path.startsWith('/forms') ? 'active' : '' %>">
             <a href="/admin/forms">

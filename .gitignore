@@ -8,3 +8,6 @@ _archive
 # Database backup secrets and files
 dbbackup/config.py
 dbbackup/backups/
+
+# Issued certificates, templates and PDFs (kept on the server, not in git)
+/storage/

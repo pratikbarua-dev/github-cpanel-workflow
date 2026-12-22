@@ -70,6 +70,28 @@ router.post('/partners/:id/delete', ensureAuthenticated, checkPermission('manage
 router.post('/partners/api/create', ensureAuthenticated, checkPermission('manage_partners'), express.json(), adminController.createPartnerApi);
 router.post('/partners/:id/api', ensureAuthenticated, checkPermission('manage_partners'), express.json(), adminController.updatePartnerApi);
 
+// Certificates
+const certificateController = require('../controllers/certificateController');
+const canCert = [ensureAuthenticated, checkPermission('manage_certificates')];
+// Templates (before /certificates/:id so "templates" is not read as an id)
+router.get('/certificates/templates', ...canCert, certificateController.templatesList);
+router.get('/certificates/templates/new', ...canCert, certificateController.templateNew);
+router.post('/certificates/templates', ...canCert, certificateController.templateUpload, certificateController.templateCreate);
+router.get('/certificates/templates/:id/edit', ...canCert, certificateController.templateEdit);
+router.get('/certificates/templates/:id/download', ...canCert, certificateController.templateDownload);
+router.post('/certificates/templates/:id', ...canCert, certificateController.templateUpload, certificateController.templateUpdate);
+router.post('/certificates/templates/:id/delete', ...canCert, certificateController.templateDelete);
+// Issued certificates
+router.get('/certificates', ...canCert, certificateController.adminList);
+router.get('/certificates/new', ...canCert, certificateController.adminNew);
+router.post('/certificates', ...canCert, certificateController.pdfUpload, certificateController.adminCreate);
+router.get('/certificates/:id/edit', ...canCert, certificateController.adminEdit);
+router.get('/certificates/:id/docx', ...canCert, certificateController.adminDownloadDocx);
+router.get('/certificates/:id/pdf', ...canCert, certificateController.adminViewPdf);
+router.get('/certificates/:id/qr.png', ...canCert, certificateController.adminQrPng);
+router.post('/certificates/:id', ...canCert, certificateController.pdfUpload, certificateController.adminUpdate);
+router.post('/certificates/:id/delete', ...canCert, certificateController.adminDelete);
+
 // Users / Moderators (Admin Only)
 // 'manage_users' is not assignable to moderators, so only Admins (via role bypass) can access this.
 router.get('/users', ensureAuthenticated, checkPermission('manage_users'), adminController.getUsers);

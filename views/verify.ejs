@@ -1,0 +1,87 @@
+<%- include('partials/header', { description: 'Verify the authenticity of a certificate issued by Moulovibari Research and Partnership Hub (MoRPH).' }) %>
+
+    <section class="relative py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-cyan-50/40 to-white flex-grow">
+        <div class="max-w-2xl mx-auto">
+
+            <div class="text-center mb-10">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-cyan-500 flex items-center justify-center text-white shadow-md shadow-cyan-200">
+                    <i class="fas fa-certificate text-2xl"></i>
+                </div>
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Verify a Certificate</h1>
+                <p class="text-gray-500 text-base md:text-lg">Scan the QR code on a MoRPH certificate, or enter the verification code printed on it.</p>
+            </div>
+
+            <form action="/verify" method="GET" class="bg-white rounded-2xl shadow-lg shadow-cyan-900/5 p-6 border border-gray-100 flex flex-col sm:flex-row gap-3 mb-8">
+                <label for="code" class="sr-only">Verification code</label>
+                <input id="code" name="code" type="text" required value="<%= code || '' %>"
+                    placeholder="e.g. MORPH-AB3CD-EF4GH" autocomplete="off" spellcheck="false"
+                    class="flex-grow px-4 py-3 border border-gray-300 rounded-lg uppercase tracking-wider focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
+                <button type="submit" class="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+                    Verify
+                </button>
+            </form>
+
+            <details class="mb-8 -mt-4 text-sm" <%= (lookup.ref || lookup.name) ? 'open' : '' %>>
+                <summary class="cursor-pointer text-cyan-700 hover:underline text-center">No code? Look it up by reference number and name</summary>
+                <form action="/verify" method="GET" class="mt-4 bg-white rounded-2xl shadow-sm p-6 border border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input name="ref" type="text" required value="<%= lookup.ref %>" placeholder="Reference no. (as printed)" aria-label="Reference number"
+                        class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
+                    <input name="name" type="text" required value="<%= lookup.name %>" placeholder="Recipient's full name" aria-label="Recipient name"
+                        class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent outline-none">
+                    <button type="submit" class="sm:col-span-2 bg-gray-800 hover:bg-gray-900 text-white px-6 py-3 rounded-lg font-semibold transition">Look up</button>
+                </form>
+            </details>
+
+            <% if (typeof error !== 'undefined' && error) { %>
+                <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-800"><%= error %></div>
+            <% } else if (searched && !certificate) { %>
+                <div class="rounded-2xl border border-red-200 bg-red-50 p-6">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-times-circle text-red-500 text-2xl mt-0.5"></i>
+                        <div>
+                            <h2 class="font-bold text-red-800 text-lg">No certificate found</h2>
+                            <p class="text-red-700 text-sm mt-1"><% if (code) { %>No MoRPH certificate matches the code <span class="font-mono font-semibold break-all"><%= code %></span>.<% } else { %>No MoRPH certificate matches that reference number and name.<% } %> Check what you entered and try again. If it still fails, the certificate may not be genuine. Contact us to confirm.</p>
+                        </div>
+                    </div>
+                </div>
+            <% } else if (certificate) { %>
+                <% const valid = certificate.status === 'valid'; %>
+                <div class="rounded-2xl border <%= valid ? 'border-green-200' : 'border-red-200' %> bg-white shadow-lg shadow-cyan-900/5 overflow-hidden">
+                    <div class="px-6 py-5 flex items-center gap-3 <%= valid ? 'bg-green-50' : 'bg-red-50' %>">
+                        <i class="fas <%= valid ? 'fa-check-circle text-green-600' : 'fa-ban text-red-600' %> text-3xl"></i>
+                        <div>
+                            <h2 class="font-bold text-lg <%= valid ? 'text-green-800' : 'text-red-800' %>">
+                                <%= valid ? 'Valid certificate' : 'This certificate has been revoked' %>
+                            </h2>
+                            <p class="text-sm <%= valid ? 'text-green-700' : 'text-red-700' %>">
+                                <%= valid ? 'Issued by Moulovibari Research and Partnership Hub (MoRPH).' : 'MoRPH no longer recognises this certificate as valid.' %>
+                            </p>
+                        </div>
+                    </div>
+                    <dl class="divide-y divide-gray-100 text-sm">
+                        <% const rows = [['Recipient', certificate.recipient_name], ['Certificate', certificate.certificate_type]]
+                            .concat(details.map(function (d) { return [d.label, d.value]; }))
+                            .concat([['Reference no.', certificate.reference_no], ['Verification code', certificate.code]]); %>
+                        <% rows.forEach(function (r) { if (!r[1]) return; %>
+                            <div class="px-6 py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                                <dt class="text-gray-500 font-medium"><%= r[0] %></dt>
+                                <dd class="sm:col-span-2 text-gray-900 break-words <%= r[0] === 'Verification code' ? 'font-mono' : '' %> <%= r[0] === 'Recipient' ? 'font-semibold' : '' %>"><%= r[1] %></dd>
+                            </div>
+                        <% }); %>
+                    </dl>
+                </div>
+                <% if (typeof pdfAvailable !== 'undefined' && pdfAvailable) { %>
+                    <div class="text-center mt-6">
+                        <a href="/verify/<%= encodeURIComponent(certificate.code) %>/certificate.pdf" target="_blank" rel="noopener"
+                            class="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+                            <i class="fas fa-file-pdf"></i> View original certificate
+                        </a>
+                    </div>
+                <% } %>
+                <p class="text-xs text-gray-400 text-center mt-4">Check that the details above<%= (typeof pdfAvailable !== 'undefined' && pdfAvailable) ? ' and the original' : '' %> match the certificate you were given exactly.</p>
+            <% } %>
+
+        </div>
+    </section>
+
+<%- include('partials/footer') %>

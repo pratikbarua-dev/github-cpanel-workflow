@@ -1,0 +1,41 @@
+<%- include('../partials/header', { title: 'Issue Certificate', path: '/certificates' }) %>
+
+    <main class="flex-grow overflow-y-auto p-6">
+        <div class="max-w-5xl mx-auto">
+            <a href="/admin/certificates" class="text-gray-500 hover:text-teal-600 text-sm flex items-center gap-1 mb-1">
+                <i class="fas fa-arrow-left"></i> Back to Certificates
+            </a>
+            <h1 class="text-2xl font-bold text-gray-800 mb-1">Issue Certificate</h1>
+            <p class="text-sm text-gray-500 mb-6">Step 1 of 2: choose a template.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <% templates.forEach(function (t) { %>
+                    <a href="/admin/certificates/new?template=<%= t.id %>"
+                        class="group bg-white rounded-xl border border-gray-200 hover:border-teal-500 hover:shadow-md transition p-5 flex flex-col">
+                        <div class="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                            <i class="fas fa-file-word text-xl"></i>
+                        </div>
+                        <h2 class="font-semibold text-gray-800 group-hover:text-teal-700"><%= t.name %></h2>
+                        <% if (t.certificate_type) { %><p class="text-xs text-gray-500 mt-0.5"><%= t.certificate_type %></p><% } %>
+                        <% if (t.description) { %><p class="text-sm text-gray-600 mt-2 flex-grow"><%= t.description %></p><% } %>
+                        <p class="text-xs text-gray-400 mt-3">
+                            <% let n = 0; try { n = JSON.parse(t.fields || '[]').length; } catch (e) {} %><%= n %> field<%= n === 1 ? '' : 's' %> to fill
+                        </p>
+                    </a>
+                <% }); %>
+
+                <a href="/admin/certificates/new?template=none"
+                    class="group bg-white rounded-xl border border-dashed border-gray-300 hover:border-teal-500 hover:shadow-md transition p-5 flex flex-col">
+                    <div class="w-11 h-11 rounded-lg bg-red-50 text-red-500 flex items-center justify-center mb-3">
+                        <i class="fas fa-file-pdf text-xl"></i>
+                    </div>
+                    <h2 class="font-semibold text-gray-800 group-hover:text-teal-700">No template: upload a PDF</h2>
+                    <p class="text-sm text-gray-600 mt-2 flex-grow">For a certificate designed elsewhere. You get a QR code to place on it, then upload the final PDF.</p>
+                </a>
+            </div>
+
+            <p class="text-sm text-gray-500 mt-6">Need a different layout? <a href="/admin/certificates/templates" class="text-teal-600 hover:underline">Manage templates</a>.</p>
+        </div>
+    </main>
+
+<%- include('../partials/footer') %>
